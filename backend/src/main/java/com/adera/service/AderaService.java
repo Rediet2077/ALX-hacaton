@@ -405,14 +405,18 @@ public class AderaService {
         admin(s);
         List<Map<String, Object>> out = new ArrayList<>();
         for (Provider p : providers.findAll())
-            out.add(Map.of("id", p.id, "name", p.name, "type", p.type, "area", p.area, "verified", p.verifiedAt != null));
+            out.add(new LinkedHashMap<>(Map.of("id", p.id, "name", p.name, "type", p.type, "area", p.area, "verified", p.verifiedAt != null,
+                    "has_location", p.latitude != null, "location_is_demo", Boolean.TRUE.equals(p.demoLocation))));
         return out;
     }
 
-    public Provider adminAddProvider(StaffUser s, String name, String type, String area) {
+    public Provider adminAddProvider(StaffUser s, String name, String type, String area, Double latitude, Double longitude) {
         admin(s);
         if (!PARTS.containsKey(type)) throw new Refused("Type must be health, legal, shelter or counselling");
         Provider p = new Provider(); p.name = name; p.type = type; p.area = area;   // unverified until checked by hand
+        if ((latitude == null) != (longitude == null)) throw new Refused("Give both latitude and longitude, or neither");
+        if (latitude != null && (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) throw new Refused("Location is out of range");
+        p.latitude = latitude; p.longitude = longitude; p.demoLocation = false;
         providers.save(p);
         audit.log(actor(s), "admin_add_provider", "ok", null, name);
         return p;

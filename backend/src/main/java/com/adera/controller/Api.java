@@ -107,7 +107,7 @@ public class Api {
 
     @GetMapping("/providers")
     List<Map<String, Object>> providers(@RequestParam(required = false) String area, @RequestParam(required = false) String part) {
-        return svc.listProviders(area, part).stream().map(p -> Map.<String, Object>of("id", p.id, "name", p.name, "type", p.type, "area", p.area)).toList();
+        return svc.listProviders(area, part).stream().map(Api::providerView).toList();
     }
 
     // ---------- Evidence sealing ----------
@@ -254,9 +254,19 @@ public class Api {
         svc.reviewConcern(svc.currentStaff(a), id); return Map.of("ok", true);
     }
 
+    static Map<String, Object> providerView(Provider p) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>(Map.of("id", p.id, "name", p.name, "type", p.type, "area", p.area));
+        if (p.latitude != null && p.longitude != null) {
+            m.put("latitude", p.latitude);
+            m.put("longitude", p.longitude);
+            m.put("location_is_demo", Boolean.TRUE.equals(p.demoLocation));
+        }
+        return m;
+    }
+
     // ---------- Admin ----------
 
-    record ProviderIn(String name, String type, String area) {}
+    record ProviderIn(String name, String type, String area, Double latitude, Double longitude) {}
     record VerifyProviderIn(boolean verified) {}
     record StaffIn(String username, String password, String role, @JsonProperty("provider_id") Long providerId) {}
     record ActiveIn(boolean active) {}
@@ -269,7 +279,7 @@ public class Api {
 
     @PostMapping("/admin/providers")
     Map<String, Object> addProvider(@RequestHeader(value = "Authorization", required = false) String a, @RequestBody ProviderIn b) {
-        Provider p = svc.adminAddProvider(svc.currentStaff(a), b.name(), b.type(), b.area());
+        Provider p = svc.adminAddProvider(svc.currentStaff(a), b.name(), b.type(), b.area(), b.latitude(), b.longitude());
         return Map.of("id", p.id, "verified", false);
     }
 
