@@ -16,6 +16,7 @@ import 'package:adera_mobile/views/safe_mode/safe_mode_settings.dart';
 import 'package:adera_mobile/views/outbox_screen.dart';
 import 'package:adera_mobile/views/discreet_recorder.dart';
 import 'package:adera_mobile/views/read_aloud.dart';
+import 'package:adera_mobile/controllers/support_request_controller.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 
 /// Bottom navigation: Home, Get help, Services, Requests, Profile.
@@ -239,7 +240,7 @@ class _ProfileTabState extends State<ProfileTab> {
       ),
     );
     if (yes != true || !mounted) return;
-    final ok = await guard(context, () async { await Api.instance.deleteCase(); return true; });
+    final ok = await guard(context, () async { await Api.instance.deleteCase(); await SupportRequestController.instance.clear(); return true; });
     if (ok == true && mounted) quickExit(context);
   }
 

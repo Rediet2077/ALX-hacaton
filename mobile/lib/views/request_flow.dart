@@ -1,6 +1,7 @@
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/support_request_controller.dart';
+import 'package:adera_mobile/views/queued_requests.dart';
 import 'package:flutter/material.dart';
-import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/illustrations.dart';
 import 'package:adera_mobile/theme.dart';
 import 'package:adera_mobile/widgets.dart';
@@ -28,9 +29,9 @@ class _RequestScreenState extends State<RequestScreen> {
   }
 
   Future<void> load() async {
-    final q = await guard(context, () => Api.instance.questions());
+    final q = await guard(context, () => SupportRequestController.instance.questions());
     if (!mounted) return;
-    final parts = await guard(context, () => Api.instance.myParts());
+    final parts = await guard(context, () => SupportRequestController.instance.myParts());
     if (!mounted || q == null || parts == null) return;
     final p = Map<String, dynamic>.from(parts[part] as Map);
     setState(() {
@@ -90,13 +91,45 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> submit() async {
     setState(() => busy = true);
-    final pass = await guard(context, () => Api.instance.share(widget.provider['type'] as String, widget.provider['id'] as int));
+    final part = widget.provider['type'] as String;
+    String? pass;
+    Object? err;
+    try {
+      pass = await SupportRequestController.instance.submit(part, widget.provider);
+    } catch (e) {
+      err = e;
+    }
     if (!mounted) return;
     setState(() => busy = false);
-    if (pass != null) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecordedScreen(provider: widget.provider, pass: pass)));
+    if (err != null && !SupportRequestController.offline(err)) {
+      await guard<void>(context, () => Future<void>.error(err!)); // the usual message (or back to sign in)
+      return;
+    }
+    if (err != null && await _offlineChoice()) {
+      await SupportRequestController.instance.queueForLater(part, widget.provider);
+      if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => QueuedScreen(provider: widget.provider)));
+      return;
+    }
+    final p = pass;
+    if (p != null && mounted) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecordedScreen(provider: widget.provider, pass: p)));
     }
   }
+
+  /// No connection. Only her explicit yes queues it; otherwise nothing is sent.
+  Future<bool> _offlineChoice() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.t('support.offline_title')),
+          content: Text(context.t('support.offline_body', {'name': '${widget.provider['name']}'})),
+          actions: [
+            TextButton(key: const Key('queue_no'), onPressed: () => Navigator.pop(ctx, false), child: Text(context.t('support.offline_no'))),
+            FilledButton(key: const Key('queue_yes'), onPressed: () => Navigator.pop(ctx, true), child: Text(context.t('support.offline_yes'))),
+          ],
+        ),
+      ) ==
+      true;
 
   @override
   Widget build(BuildContext context) {

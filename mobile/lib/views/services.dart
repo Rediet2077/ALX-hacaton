@@ -1,6 +1,6 @@
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/support_request_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/theme.dart';
 import 'package:adera_mobile/widgets.dart';
 import 'package:adera_mobile/views/request_flow.dart';
@@ -38,7 +38,7 @@ class _ServicesViewState extends State<ServicesView> {
 
   Future<void> load() async {
     setState(() => failed = false);
-    final v = await guard(context, () => Api.instance.providersAll());
+    final v = await guard(context, () => SupportRequestController.instance.providersAll());
     if (mounted) setState(() { all = v; failed = v == null; });
   }
 

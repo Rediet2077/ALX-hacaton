@@ -1,6 +1,6 @@
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/support_request_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/strings.dart';
 import 'package:adera_mobile/theme.dart';
 import 'package:adera_mobile/widgets.dart';
@@ -22,9 +22,9 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
   }
 
   Future<void> load() async {
-    final q = await guard(context, () => Api.instance.questions());
+    final q = await guard(context, () => SupportRequestController.instance.questions());
     if (!mounted) return;
-    final p = await guard(context, () => Api.instance.myParts());
+    final p = await guard(context, () => SupportRequestController.instance.myParts());
     if (mounted) setState(() { questions = q; parts = p; });
   }
 
@@ -69,10 +69,16 @@ class _AskScreenState extends State<AskScreen> {
     return 0; // all answered: let her review and change from the start
   }
 
+  bool _toldOffline = false;
+
   Future<void> choose(int value) async {
     final q = widget.questions[index] as Map;
-    final ok = await guard(context, () async { await Api.instance.saveAnswer(widget.part, q['id'] as String, value); return true; });
-    if (ok != true || !mounted) return;
+    final r = await guard(context, () => SupportRequestController.instance.saveAnswer(widget.part, q['id'] as String, value));
+    if (r == null || !mounted) return;
+    if (r == AnswerSaved.onPhone && !_toldOffline) {
+      _toldOffline = true; // say it once, not after every answer
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('support.answer_on_phone'))));
+    }
     if (index + 1 < widget.questions.length) {
       setState(() => index++);
     } else {

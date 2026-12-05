@@ -1,3 +1,5 @@
+import 'package:adera_mobile/views/queued_requests.dart';
+import 'package:adera_mobile/controllers/support_request_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
@@ -25,6 +27,7 @@ class _OutboxScreenState extends State<OutboxScreen> {
   void initState() {
     super.initState();
     sync.load();
+    SupportRequestController.instance.load().then((_) => SupportRequestController.instance.flush());
   }
 
   Future<void> send(OutboxItem i) async {
@@ -126,6 +129,7 @@ class _OutboxScreenState extends State<OutboxScreen> {
             for (final i in sync.items) _ItemCard(item: i, onSend: () => send(i), onRemove: () => remove(i), loader: () async => (await sync.audio(i.id))!),
             if (sync.items.any((i) => i.status == SyncStatus.synced))
               TextButton(onPressed: sync.clearSent, child: Text(context.t('sync.clear_sent'))),
+            const QueuedRequestsSection(),
             gap(6),
             Notice(context.t('sync.consent_note'), tone: Tone.lilac),
             Notice(context.t('sync.storage_note')),

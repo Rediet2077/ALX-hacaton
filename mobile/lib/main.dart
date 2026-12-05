@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 import 'package:adera_mobile/controllers/read_aloud_controller.dart';
+import 'package:adera_mobile/controllers/support_request_controller.dart';
 import 'package:adera_mobile/controllers/safe_mode_controller.dart';
 import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/theme.dart';
@@ -37,7 +39,11 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
     OfflineSyncController.instance = widget.offline;
     await widget.safeMode.init();
     await widget.offline.load();
-    if (widget.autoRetry) widget.offline.startAutoRetry();
+    if (widget.autoRetry) {
+      widget.offline.startAutoRetry();
+      // Requests she confirmed without a connection go when it returns.
+      _requests = Timer.periodic(const Duration(seconds: 30), (_) => SupportRequestController.instance.flush());
+    }
     await widget.controller.init();
     await ReadAloudController.instance.init();
     if (!widget.controller.chosenBefore) return _Start.language;
@@ -50,8 +56,11 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
 
+  Timer? _requests;
+
   @override
   void dispose() {
+    _requests?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -64,6 +73,7 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
       ReadAloudController.instance.stop(); // do not keep talking while she is in another app
     } else if (state == AppLifecycleState.resumed && widget.autoRetry) {
       widget.offline.retryWaiting(); // back in the app: try what she already chose to send
+      SupportRequestController.instance.flush();
     }
     if (state == AppLifecycleState.resumed && safe.shouldLockOnReturn()) {
       // Away too long: forget the session and come back to the shop, as if she had pressed quick exit.
