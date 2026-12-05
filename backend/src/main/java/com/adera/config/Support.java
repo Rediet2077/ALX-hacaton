@@ -43,7 +43,7 @@ public class Support implements WebMvcConfigurer {
         public void tick() { svc.raiseLateAlerts(); svc.expireLocations(); }
     }
 
-    /** Synthetic providers and staff only. Never real data. Prints each demo user's TOTP secret once. */
+    /** Synthetic providers and staff only. Never real data. Prints each demo user's TOTP secret once when the code is required. */
     @Bean
     CommandLineRunner seed(Repos.Providers providers, Repos.Staff staff, Crypto crypto, Time time) {
         return args -> {
@@ -63,7 +63,7 @@ public class Support implements WebMvcConfigurer {
                 s.providerId = (int) u[1] >= 0 ? saved.get((int) u[1]).id : null;
                 s.passwordHash = crypto.hashSecret(DEMO_PASSWORD); s.totpSecret = Totp.newSecret();
                 staff.save(s);
-                System.out.printf("  %-12s TOTP secret %s%n", s.username, s.totpSecret);
+                if (props.isRequireTotp()) System.out.printf("  %-12s TOTP secret %s%n", s.username, s.totpSecret);
             }
         };
     }

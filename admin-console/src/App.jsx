@@ -9,24 +9,23 @@ const IDLE_MS = 10 * 60 * 1000; // sign staff out after 10 idle minutes
 const TITLES = { provider: 'Provider desk', coordinator: 'Coordinator', child_protection: 'Child protection', admin: 'Administration' };
 
 function Login({ onLogin }) {
-  const [f, setF] = useState({ username: '', password: '', totp: '' });
+  const [f, setF] = useState({ username: '', password: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr('');
     try {
-      const r = await api('/staff/login', { method: 'POST', body: { username: f.username, password: f.password, totp: f.totp } });
+      const r = await api('/staff/login', { method: 'POST', body: { username: f.username, password: f.password } });
       setToken(r.token); onLogin(r);
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
   return (
     <form className="card login" onSubmit={submit}>
       <h1>Adera support console</h1>
-      <p className="muted">Each person signs in with their own account and a code from their authenticator app. Everything you open is logged and shown to the survivor.</p>
+      <p className="muted">Each person signs in with their own account. Everything you open is logged and shown to the survivor.</p>
       <label>Username<input value={f.username} onChange={set('username')} autoComplete="username" required /></label>
       <label>Password<input type="password" value={f.password} onChange={set('password')} autoComplete="current-password" required /></label>
-      <label>6-digit code<input value={f.totp} onChange={set('totp')} inputMode="numeric" maxLength={6} autoComplete="one-time-code" /></label>
       {err && <p className="error" role="alert">{err}</p>}
       <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>

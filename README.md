@@ -16,9 +16,10 @@ Backend (needs Java 21 and Maven):
     mvn spring-boot:run          # http://localhost:8080
     mvn test                     # 43 tests: the SRS acceptance list, evidence, button, concerns, admin, languages, voice stories, audio evidence
 
-The first start creates synthetic services and staff, and prints each demo user's authenticator secret once
+The first start creates synthetic services and staff
 (users: nurse.a, nurse.b, lawyer, shelter, counsellor, coordinator, childworker, admin; password `demo-password-change-me`).
-Add a secret to any authenticator app, or compute a code for testing with the Totp class in the tests.
+Staff sign in with username and password only. The 6-digit authenticator code is off by default for this prototype;
+set `ADERA_REQUIRE_TOTP=true` to turn it back on (the demo users' secrets are then printed on the first start).
 
 Staff and admin console:
 
@@ -44,7 +45,7 @@ USSD: `POST /ussd` with `sessionId` and `text` (Africa's Talking style), for exa
 - **Console:** provider desk (redeem a pass, view the one granted part, send a fixed reply), coordinator (late referrals, no content),
   child protection (review concerns), admin (verify services by hand, one login per person, access log with chain check).
 - **Safeguards:** single-use passes with expiry (24 h), bound to the chosen service; 5 wrong PINs or passes lock for 15 min
-  (unknown codes lock the same way); per-person staff logins with TOTP; every staff view is in a hash-chained log that she can read;
+  (unknown codes lock the same way); per-person staff logins (optional TOTP code, off by default); every staff view is in a hash-chained log that she can read;
   Argon2id PINs; keyed hashes for codes and passes; parts encrypted with their own keys.
 
 ## Not built yet (be honest in the pitch)

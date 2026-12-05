@@ -86,8 +86,7 @@ export default function Admin() {
         </form>
         {secret && (
           <div className="item highlight">
-            <strong>{secret.username}</strong>: authenticator secret <code>{secret.totp_secret}</code>
-            <p className="warn">Shown once. Add it to their authenticator app, then close this.</p>
+            <strong>{secret.username}</strong>: account created. They sign in with their username and password.
             <button className="ghost" onClick={() => setSecret(null)}>Close</button>
           </div>
         )}

@@ -12,7 +12,7 @@ The plan behind it is in `docs/Enhancement_Plan.md`. All data used in testing is
 | Mobile app (dev) | `cd mobile` then `flutter run -d chrome --dart-define=ADERA_API=http://localhost:8080` | |
 | Admin console | `cd admin-console` then `npm run dev` | http://localhost:5173 |
 
-Tests: `mvn test` in `backend` (55 pass) and `flutter test` in `mobile` (69 pass).
+Tests: `mvn test` in `backend` (57 pass) and `flutter test` in `mobile` (69 pass).
 
 ## Done
 
@@ -54,7 +54,7 @@ Tests: `mvn test` in `backend` (55 pass) and `flutter test` in `mobile` (69 pass
 - Deleting her case clears all of this from the phone.
 
 ## How it was tested
-- Backend: 55 automated tests (including Safe Mode and offline sync).
+- Backend: 57 automated tests (including Safe Mode and offline sync).
 - Mobile: 69 automated tests (controllers and screens).
 - Against the running backend:
   - Repeated uploads returned the first result marked as a duplicate, with one stored copy.
@@ -85,6 +85,7 @@ Tests: `mvn test` in `backend` (55 pass) and `flutter test` in `mobile` (69 pass
 - No API keys are stored in the code.
 
 ## Known limits
+- Staff log in with username and password only (the 6-digit code was removed at the team's request). This is weaker than two-step login; turn it back on with `ADERA_REQUIRE_TOTP=true` before any real use.
 - The encryption key for phone storage is kept in the app's private storage. Someone who can open the phone and the app may still reach saved items. The app says so.
 - The sign-in session lives in memory only, so she cannot sign in while offline. Waiting items are sent after she signs in again.
 - On the web, how much can be stored on the device depends on the browser.

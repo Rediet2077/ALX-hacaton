@@ -17,7 +17,7 @@ import java.util.Base64;
 public class AderaProps {
     public static final String DEV_PEPPER = "dev-only-pepper-do-not-use-in-production";
     private String env = "dev", pepper = DEV_PEPPER, masterKey, corsOrigins = "*";
-    private boolean requireTotp = true, seedDemo = true;
+    private boolean requireTotp = false, seedDemo = true;
     private int passTtlHours = 24, grantTtlHours = 72, responseDeadlineHours = 8, maxFailures = 5, lockMinutes = 15;
 
     public String getEnv() { return env; } public void setEnv(String v) { env = v; }
