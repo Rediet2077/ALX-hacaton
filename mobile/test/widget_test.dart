@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:adera_mobile/controllers/safe_mode_controller.dart';
+import 'package:adera_mobile/controllers/offline_sync_controller.dart';
+import 'package:adera_mobile/services/blob_store.dart';
+import 'package:adera_mobile/services/local_vault.dart';
 import 'package:adera_mobile/main.dart';
 
 Future<void> launch(WidgetTester tester, {String? savedLanguage, Map<String, Object> safe = const {}}) async {
@@ -20,7 +23,9 @@ Future<void> launch(WidgetTester tester, {String? savedLanguage, Map<String, Obj
   await tester.runAsync(controller.init); // real asset I/O must not run inside fake time
   final safeMode = SafeModeController(prefs: prefs);
   await tester.runAsync(safeMode.init); // platform channel calls too
-  await tester.pumpWidget(AderaApp(key: UniqueKey(), controller: controller, safeMode: safeMode));
+  final offline = OfflineSyncController(vault: LocalVault(blobs: PrefsBlobStore(prefs), prefs: prefs));
+  await tester.runAsync(offline.load);
+  await tester.pumpWidget(AderaApp(key: UniqueKey(), controller: controller, safeMode: safeMode, offline: offline, autoRetry: false));
   await tester.pumpAndSettle();
 }
 
@@ -203,5 +208,19 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('safe.enabled'), isTrue);
     expect(prefs.getInt('safe.auto_lock'), 15);
+  });
+
+  testWidgets('Saved on this phone opens from Home without signing in, with record buttons and the consent note', (tester) async {
+    await launch(tester, savedLanguage: 'en');
+    await toHome(tester);
+    await tester.ensureVisible(find.byKey(const Key('home_outbox')));
+    expect(find.text('Record without internet, send when you are ready'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('home_outbox')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing saved on this phone.'), findsOneWidget);
+    expect(find.byKey(const Key('outbox_record_story')), findsOneWidget);
+    expect(find.byKey(const Key('outbox_record_evidence')), findsOneWidget);
+    expect(find.textContaining('Nothing here is sent unless you tap Send'), findsOneWidget);
+    expect(find.byKey(const Key('send_all')), findsNothing);
   });
 }

@@ -30,10 +30,13 @@ class WaveformPainter extends CustomPainter {
 /// The recording screen body used for both "Tell your story" and "Record audio evidence".
 /// Large buttons, few words, one thing to do at a time.
 class RecordingPanel extends StatelessWidget {
-  const RecordingPanel({super.key, required this.c, required this.onSave, this.beforeSave});
+  const RecordingPanel({super.key, required this.c, required this.onSave, this.beforeSave, this.onSaveLocal, this.onOpenOutbox});
   final RecordingController c;
   final Future<void> Function() onSave;
   final Widget? beforeSave;
+  /// Keep it on this phone to send later (offline). Hidden when null.
+  final Future<void> Function()? onSaveLocal;
+  final VoidCallback? onOpenOutbox;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: c, builder: (context, _) => _body(context));
@@ -117,6 +120,15 @@ class RecordingPanel extends StatelessWidget {
           ] else ...[
             FilledButton(key: const Key('save'), onPressed: onSave, child: Text(context.t(c.state == RecState.failed ? 'common.try_again' : 'rec.save'))),
             gap(8),
+            if (onSaveLocal != null) ...[
+              OutlinedButton.icon(
+                key: const Key('save_local'),
+                onPressed: onSaveLocal,
+                icon: const Icon(Icons.phone_android),
+                label: Text(context.t('sync.save_on_phone')),
+              ),
+              gap(8),
+            ],
             Row(children: [
               Expanded(child: OutlinedButton(onPressed: () async { await c.discard(); }, child: Text(context.t('rec.rerecord')))),
               const SizedBox(width: 10),
@@ -131,6 +143,15 @@ class RecordingPanel extends StatelessWidget {
           gap(8),
           Notice(context.t('rec.saved'), tone: Tone.mint),
           Notice(context.t('rec.private'), tone: Tone.lilac),
+        ]);
+      case RecState.savedLocally:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          gap(10),
+          const Center(child: Icon(Icons.phone_android, color: Palette.teal, size: 84)),
+          gap(8),
+          Notice(context.t('sync.saved_on_phone'), tone: Tone.mint),
+          Notice(context.t('sync.not_sent_yet'), tone: Tone.lilac),
+          if (onOpenOutbox != null) OutlinedButton(key: const Key('open_outbox'), onPressed: onOpenOutbox, child: Text(context.t('sync.open'))),
         ]);
     }
   }

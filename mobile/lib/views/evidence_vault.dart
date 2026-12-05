@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/audio_evidence_controller.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 import 'package:adera_mobile/controllers/recording_controller.dart';
 import 'package:adera_mobile/models/media.dart';
 import 'package:adera_mobile/services/api.dart';
@@ -137,6 +138,10 @@ class _RecordAudioEvidenceScreenState extends State<RecordAudioEvidenceScreen> {
 
   Future<void> save() async {
     final lang = context.lang.code;
+    if (!Api.instance.signedIn) {
+      await needCase(context);
+      if (!Api.instance.signedIn || !mounted) return;
+    }
     await rec.save((bytes, mime, ms, sha, onProgress) => Api.instance
         .uploadAudioEvidence(bytes, mime, ms, lang, title: title.text, notes: notes.text, sha256: sha, onProgress: onProgress));
   }
@@ -146,10 +151,15 @@ class _RecordAudioEvidenceScreenState extends State<RecordAudioEvidenceScreen> {
         listenable: rec,
         builder: (context, _) => AderaPage(
           title: context.t('vault.record_audio'),
-          bottom: rec.state == RecState.saved ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('common.continue'))) : null,
+          bottom: rec.state == RecState.saved || rec.state == RecState.savedLocally ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('common.continue'))) : null,
           child: RecordingPanel(
             c: rec,
             onSave: save,
+            onSaveLocal: () {
+              final lang = context.lang.code;
+              return rec.saveLocally((bytes, mime, ms, at) => OfflineSyncController.instance.saveLocal(
+                  kind: 'audio_evidence', bytes: bytes, mime: mime, durationMs: ms, language: lang, recordedAt: at, title: title.text, notes: notes.text));
+            },
             beforeSave: rec.state == RecState.uploading
                 ? null
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

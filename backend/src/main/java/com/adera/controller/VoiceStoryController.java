@@ -13,8 +13,8 @@ import java.util.*;
 @RestController
 @RequestMapping("/cases/me/voice-stories")
 public class VoiceStoryController {
-    private final AderaService core; private final VoiceStoryService stories;
-    public VoiceStoryController(AderaService core, VoiceStoryService stories) { this.core = core; this.stories = stories; }
+    private final AderaService core; private final VoiceStoryService stories; private final OfflineSyncService sync;
+    public VoiceStoryController(AderaService core, VoiceStoryService stories, OfflineSyncService sync) { this.core = core; this.stories = stories; this.sync = sync; }
     record TitleIn(String title) {}
     record TextIn(String text) {}
     record ShareIn(@JsonProperty("provider_id") Long providerId) {}
@@ -25,8 +25,13 @@ public class VoiceStoryController {
                                @RequestParam("audio") MultipartFile audio,
                                @RequestParam(value = "duration_ms", required = false) Long durationMs,
                                @RequestParam(value = "language", required = false) String language,
-                               @RequestParam(value = "title", required = false) String title) throws IOException {
-        return stories.create(core.currentCase(a), audio.getBytes(), audio.getContentType(), durationMs, language, title, sha);
+                               @RequestParam(value = "title", required = false) String title,
+                               @RequestHeader(value = "Idempotency-Key", required = false) String clientId,
+                               @RequestParam(value = "recorded_at", required = false) String recordedAt) throws IOException {
+        var c = core.currentCase(a);
+        byte[] bytes = audio.getBytes();
+        return sync.once(c, clientId, "voice_story", recordedAt,
+                () -> stories.create(c, bytes, audio.getContentType(), durationMs, language, title, sha), id -> stories.get(c, id));
     }
 
     @GetMapping List<Map<String, Object>> list(@RequestHeader(value = "Authorization", required = false) String a) { return stories.list(core.currentCase(a)); }

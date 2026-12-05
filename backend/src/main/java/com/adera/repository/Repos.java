@@ -10,6 +10,7 @@ import com.adera.controller.*;
 
 import com.adera.model.*;
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.*;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.Instant;
@@ -84,4 +85,8 @@ public final class Repos {
     }
     public interface LangPrefs extends JpaRepository<UserLanguagePreference, Long> {}
     public interface SafeModePrefs extends JpaRepository<SafeModePreference, Long> {}
+    public interface SyncReceipts extends JpaRepository<SyncReceipt, Long> {
+        Optional<SyncReceipt> findByCaseIdAndClientId(Long caseId, String clientId);
+        List<SyncReceipt> findByCaseIdOrderByIdDesc(Long caseId);
+    }
 }

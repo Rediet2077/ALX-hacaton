@@ -12,8 +12,8 @@ import java.util.*;
 
 @RestController
 public class AudioEvidenceController {
-    private final AderaService core; private final AudioEvidenceService audio;
-    public AudioEvidenceController(AderaService core, AudioEvidenceService audio) { this.core = core; this.audio = audio; }
+    private final AderaService core; private final AudioEvidenceService audio; private final OfflineSyncService sync;
+    public AudioEvidenceController(AderaService core, AudioEvidenceService audio, OfflineSyncService sync) { this.core = core; this.audio = audio; this.sync = sync; }
     record EditIn(String title, String notes) {}
     record ShareIn(@JsonProperty("provider_id") Long providerId) {}
 
@@ -37,8 +37,13 @@ public class AudioEvidenceController {
                                @RequestParam(value = "duration_ms", required = false) Long durationMs,
                                @RequestParam(value = "language", required = false) String language,
                                @RequestParam(value = "title", required = false) String title,
-                               @RequestParam(value = "notes", required = false) String notes) throws IOException {
-        return audio.create(core.currentCase(a), file.getBytes(), file.getContentType(), durationMs, language, title, notes, sha);
+                               @RequestParam(value = "notes", required = false) String notes,
+                               @RequestHeader(value = "Idempotency-Key", required = false) String clientId,
+                               @RequestParam(value = "recorded_at", required = false) String recordedAt) throws IOException {
+        var c = core.currentCase(a);
+        byte[] bytes = file.getBytes();
+        return sync.once(c, clientId, "audio_evidence", recordedAt,
+                () -> audio.create(c, bytes, file.getContentType(), durationMs, language, title, notes, sha), id -> audio.get(c, id));
     }
 
     @GetMapping("/cases/me/audio-evidence/{id}") Map<String, Object> get(@RequestHeader(value = "Authorization", required = false) String a, @PathVariable Long id) { return audio.get(core.currentCase(a), id); }

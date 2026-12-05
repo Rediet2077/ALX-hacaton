@@ -116,12 +116,13 @@ class Api {
 
   // Recordings: upload with progress, listen with her sign-in only (the token never goes in a link).
   Future<Map<String, dynamic>> _upload(String path, Uint8List bytes, String mime, Map<String, String> fields,
-      {String? sha256, void Function(double)? onProgress}) async {
+      {String? sha256, void Function(double)? onProgress, String? clientId}) async {
     final mp = http.MultipartRequest('POST', Uri.parse('$apiBase$path'))
       ..fields.addAll(fields)
       ..files.add(http.MultipartFile.fromBytes('audio', bytes, filename: 'recording', contentType: MediaType.parse(mime)));
     if (_token != null) mp.headers['Authorization'] = 'Bearer $_token';
     if (sha256 != null) mp.headers['X-Content-SHA256'] = sha256;
+    if (clientId != null) mp.headers['Idempotency-Key'] = clientId; // the same item sent twice is stored once
     final total = mp.contentLength;
     final body = mp.finalize(); // sets the multipart Content-Type header, so copy headers only after this
     final req = http.StreamedRequest('POST', mp.url)..headers.addAll(mp.headers)..contentLength = total;
@@ -163,9 +164,10 @@ class Api {
 
   Future<List<dynamic>> voiceStories() async => List<dynamic>.from(await _send('GET', '/cases/me/voice-stories'));
   Future<Map<String, dynamic>> uploadVoiceStory(Uint8List bytes, String mime, int durationMs, String language,
-          {String title = '', String? sha256, void Function(double)? onProgress}) =>
+          {String title = '', String? sha256, void Function(double)? onProgress, String? clientId, DateTime? recordedAt}) =>
       _upload('/cases/me/voice-stories', bytes, mime,
-          {'duration_ms': '$durationMs', 'language': language, 'title': title}, sha256: sha256, onProgress: onProgress);
+          {'duration_ms': '$durationMs', 'language': language, 'title': title, if (recordedAt != null) 'recorded_at': _instant(recordedAt)},
+          sha256: sha256, onProgress: onProgress, clientId: clientId);
   Future<Uint8List> voiceStoryAudio(int id) => _audio('/cases/me/voice-stories/$id/audio');
   Future<void> deleteVoiceStory(int id) => _send('DELETE', '/cases/me/voice-stories/$id');
   Future<Map<String, dynamic>> setTranscript(int id, String text) async =>
@@ -175,12 +177,17 @@ class Api {
   Future<String> shareVoiceStory(int id, int providerId) async =>
       (await _send('POST', '/cases/me/voice-stories/$id/share', {'provider_id': providerId}))['pass'] as String;
 
+  // Offline outbox: did an interrupted upload arrive?
+  Future<Map<String, dynamic>> syncStatus(String clientId) async => Map<String, dynamic>.from(await _send('GET', '/cases/me/sync/$clientId'));
+  static String _instant(DateTime d) => '${d.toUtc().toIso8601String().split('.').first}Z';
+
   // Evidence vault
   Future<List<dynamic>> vault(String kind) async => List<dynamic>.from(await _send('GET', '/cases/me/vault?kind=$kind'));
   Future<Map<String, dynamic>> uploadAudioEvidence(Uint8List bytes, String mime, int durationMs, String language,
-          {String title = '', String notes = '', String? sha256, void Function(double)? onProgress}) =>
+          {String title = '', String notes = '', String? sha256, void Function(double)? onProgress, String? clientId, DateTime? recordedAt}) =>
       _upload('/cases/me/audio-evidence', bytes, mime,
-          {'duration_ms': '$durationMs', 'language': language, 'title': title, 'notes': notes}, sha256: sha256, onProgress: onProgress);
+          {'duration_ms': '$durationMs', 'language': language, 'title': title, 'notes': notes, if (recordedAt != null) 'recorded_at': _instant(recordedAt)},
+          sha256: sha256, onProgress: onProgress, clientId: clientId);
   Future<Map<String, dynamic>> audioEvidence(int id) async => Map<String, dynamic>.from(await _send('GET', '/cases/me/audio-evidence/$id'));
   Future<Uint8List> audioEvidenceAudio(int id) => _audio('/cases/me/audio-evidence/$id/audio');
   Future<Map<String, dynamic>> editAudioEvidence(int id, {String? title, String? notes}) async =>

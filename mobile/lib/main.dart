@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 import 'package:adera_mobile/controllers/safe_mode_controller.dart';
 import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/theme.dart';
@@ -13,11 +14,15 @@ void main() => runApp(AderaApp());
 final rootNavigator = GlobalKey<NavigatorState>();
 
 class AderaApp extends StatefulWidget {
-  AderaApp({super.key, LanguageController? controller, SafeModeController? safeMode})
+  AderaApp({super.key, LanguageController? controller, SafeModeController? safeMode, OfflineSyncController? offline, this.autoRetry = true})
       : controller = controller ?? LanguageController(),
-        safeMode = safeMode ?? SafeModeController.instance;
+        safeMode = safeMode ?? SafeModeController.instance,
+        offline = offline ?? OfflineSyncController.instance;
   final LanguageController controller;
   final SafeModeController safeMode;
+  final OfflineSyncController offline;
+  /// Items she already chose to send go out when the connection returns. Off in tests.
+  final bool autoRetry;
   @override
   State<AderaApp> createState() => _AderaAppState();
 }
@@ -28,7 +33,10 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
   // Decided once at start. Choosing a language must not swap the screen under her.
   late final Future<_Start> start = () async {
     SafeModeController.instance = widget.safeMode;
+    OfflineSyncController.instance = widget.offline;
     await widget.safeMode.init();
+    await widget.offline.load();
+    if (widget.autoRetry) widget.offline.startAutoRetry();
     await widget.controller.init();
     if (!widget.controller.chosenBefore) return _Start.language;
     return widget.safeMode.enabled ? _Start.shop : _Start.splash;
@@ -51,7 +59,10 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
     final safe = widget.safeMode;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       safe.wentToBackground();
-    } else if (state == AppLifecycleState.resumed && safe.shouldLockOnReturn()) {
+    } else if (state == AppLifecycleState.resumed && widget.autoRetry) {
+      widget.offline.retryWaiting(); // back in the app: try what she already chose to send
+    }
+    if (state == AppLifecycleState.resumed && safe.shouldLockOnReturn()) {
       // Away too long: forget the session and come back to the shop, as if she had pressed quick exit.
       Api.instance.signOut();
       rootNavigator.currentState?.pushAndRemoveUntil(

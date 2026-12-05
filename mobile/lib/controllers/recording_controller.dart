@@ -4,7 +4,7 @@ import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/services/audio_recording_service.dart';
 import 'package:adera_mobile/services/evidence_integrity_service.dart';
 
-enum RecState { idle, permissionDenied, recording, paused, interrupted, recorded, uploading, failed, saved }
+enum RecState { idle, permissionDenied, recording, paused, interrupted, recorded, uploading, failed, saved, savedLocally }
 
 /// Runs one recording from first tap to saved. It owns the timer, the waveform levels, the clip in memory
 /// and the upload. It never keeps anything after the clip is saved or deleted.
@@ -20,6 +20,7 @@ class RecordingController extends ChangeNotifier {
   double progress = 0;
   String? errorKey; // translation key for the last problem
   Map<String, dynamic>? saved;
+  DateTime? startedAt; // when she began recording: kept with the clip if it is sent later
   final List<double> levels = [];
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
@@ -49,6 +50,7 @@ class RecordingController extends ChangeNotifier {
       return;
     }
     levels.clear();
+    startedAt = DateTime.now();
     _clock..reset()..start();
     _lv = recorder.levels.listen((v) {
       levels.add(v);
@@ -157,6 +159,22 @@ class RecordingController extends ChangeNotifier {
       _set(RecState.failed);
     } catch (_) {
       errorKey = 'rec.failed';
+      _set(RecState.failed);
+    }
+  }
+
+  /// Keep it on this phone, encrypted, to send later. Works with no connection and without signing in.
+  /// [keep] stores it (the offline outbox) and gets the clip, its length and the time recording started.
+  Future<void> saveLocally(Future<void> Function(Uint8List bytes, String mime, int durationMs, DateTime recordedAt) keep) async {
+    final c = clip;
+    if (c == null || state == RecState.uploading) return;
+    errorKey = null;
+    try {
+      await keep(c.bytes, c.mime, elapsedMs, startedAt ?? DateTime.now());
+      clip = null; // the outbox holds the encrypted copy now
+      _set(RecState.savedLocally);
+    } catch (_) {
+      errorKey = 'sync.err.no_space';
       _set(RecState.failed);
     }
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 import 'package:adera_mobile/controllers/recording_controller.dart';
 import 'package:adera_mobile/controllers/voice_story_controller.dart';
 import 'package:adera_mobile/models/media.dart';
@@ -102,8 +103,16 @@ class _VoiceRecordingScreenState extends State<VoiceRecordingScreen> {
         listenable: rec,
         builder: (context, _) => AderaPage(
           title: context.t('story.title'),
-          bottom: rec.state == RecState.saved ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('common.continue'))) : null,
-          child: RecordingPanel(c: rec, onSave: save),
+          bottom: rec.state == RecState.saved || rec.state == RecState.savedLocally ? FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.t('common.continue'))) : null,
+          child: RecordingPanel(
+            c: rec,
+            onSave: save,
+            onSaveLocal: () {
+              final lang = context.lang.code;
+              return rec.saveLocally((bytes, mime, ms, at) => OfflineSyncController.instance
+                  .saveLocal(kind: 'voice_story', bytes: bytes, mime: mime, durationMs: ms, language: lang, recordedAt: at));
+            },
+          ),
         ),
       );
 }

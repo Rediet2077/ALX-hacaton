@@ -13,6 +13,8 @@ import 'package:adera_mobile/views/language_screen.dart';
 import 'package:adera_mobile/views/tell_story.dart';
 import 'package:adera_mobile/views/welcome.dart';
 import 'package:adera_mobile/views/safe_mode/safe_mode_settings.dart';
+import 'package:adera_mobile/views/outbox_screen.dart';
+import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 
 /// Bottom navigation: Home, Get help, Services, Requests, Profile.
 class MainShell extends StatefulWidget {
@@ -135,6 +137,18 @@ class HomeTab extends StatelessWidget {
             title: context.t('shell.my_evidence'),
             subtitle: context.t('vault.seal_file'),
             onTap: () async { if (await needCase(context) && context.mounted) push(context, const EvidenceVaultScreen()); },
+          ),
+          ListenableBuilder(
+            listenable: OfflineSyncController.instance,
+            builder: (context, _) => RowCard(
+              key: const Key('home_outbox'),
+              icon: Icons.phone_android,
+              title: context.t('sync.title'),
+              subtitle: OfflineSyncController.instance.pending == 0 ? context.t('sync.home_sub') : context.t('sync.home_pending', {'n': '${OfflineSyncController.instance.pending}'}),
+              tint: Palette.amber,
+              iconColor: Palette.amberInk,
+              onTap: () => push(context, const OutboxScreen()),
+            ),
           ),
           RowCard(icon: Icons.search, title: context.t('shell.find_support_services'), subtitle: context.t('shell.checked_by_hand'), tint: Palette.mint, iconColor: Palette.teal, onTap: () => goTab(2)),
           RowCard(
