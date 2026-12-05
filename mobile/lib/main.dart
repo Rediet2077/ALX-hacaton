@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
+import 'package:adera_mobile/controllers/read_aloud_controller.dart';
 import 'package:adera_mobile/controllers/safe_mode_controller.dart';
 import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/theme.dart';
@@ -38,6 +39,7 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
     await widget.offline.load();
     if (widget.autoRetry) widget.offline.startAutoRetry();
     await widget.controller.init();
+    await ReadAloudController.instance.init();
     if (!widget.controller.chosenBefore) return _Start.language;
     return widget.safeMode.enabled ? _Start.shop : _Start.splash;
   }();
@@ -59,6 +61,7 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
     final safe = widget.safeMode;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       safe.wentToBackground();
+      ReadAloudController.instance.stop(); // do not keep talking while she is in another app
     } else if (state == AppLifecycleState.resumed && widget.autoRetry) {
       widget.offline.retryWaiting(); // back in the app: try what she already chose to send
     }

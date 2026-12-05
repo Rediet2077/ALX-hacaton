@@ -1,3 +1,5 @@
+import 'package:adera_mobile/controllers/read_aloud_controller.dart';
+import 'package:adera_mobile/views/read_aloud.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/services/api.dart';
@@ -9,6 +11,7 @@ import 'package:adera_mobile/theme.dart';
 /// hide any open message, and show the neutral shopping screen. Coming back needs sign-in again, and the
 /// Safe Mode PIN first if she set one. It does not erase phone history or anything outside this app.
 void quickExit(BuildContext context) {
+  ReadAloudController.instance.stop(); // silence at once
   Api.instance.signOut();
   ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
   Navigator.of(context, rootNavigator: true)
@@ -53,7 +56,7 @@ class _BackButton extends StatelessWidget {
 
 /// Screen frame from the design: back button, small title, quick exit; then a big heading, content, and a sticky action area.
 class AderaPage extends StatelessWidget {
-  const AderaPage({super.key, required this.title, required this.child, this.heading, this.subtitle, this.bottom, this.back = true, this.leading});
+  const AderaPage({super.key, required this.title, required this.child, this.heading, this.subtitle, this.bottom, this.back = true, this.leading, this.readAloud});
   final String title;
   final String? heading;
   final String? subtitle;
@@ -61,6 +64,10 @@ class AderaPage extends StatelessWidget {
   final Widget? bottom;
   final bool back;
   final Widget? leading;
+  /// What the speaker reads. Defaults to the heading and subtitle; empty hides the speaker.
+  final String? readAloud;
+
+  String get _spoken => readAloud ?? [heading, subtitle].whereType<String>().join('. ');
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -73,6 +80,7 @@ class AderaPage extends StatelessWidget {
                 if (back) const _BackButton() else leading ?? const SizedBox(width: 0),
                 const SizedBox(width: 12),
                 Expanded(child: Text(title, style: const TextStyle(fontSize: 14, color: Palette.muted), overflow: TextOverflow.ellipsis)),
+                if (_spoken.trim().isNotEmpty) ReadAloudButton(text: _spoken),
                 const QuickExitPill(),
               ]),
             ),

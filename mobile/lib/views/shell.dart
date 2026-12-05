@@ -15,6 +15,7 @@ import 'package:adera_mobile/views/welcome.dart';
 import 'package:adera_mobile/views/safe_mode/safe_mode_settings.dart';
 import 'package:adera_mobile/views/outbox_screen.dart';
 import 'package:adera_mobile/views/discreet_recorder.dart';
+import 'package:adera_mobile/views/read_aloud.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 
 /// Bottom navigation: Home, Get help, Services, Requests, Profile.
@@ -251,6 +252,7 @@ class _ProfileTabState extends State<ProfileTab> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Notice(context.t('shell.nothing_about_your_case_is'), tone: Tone.lilac),
         RowCard(icon: Icons.translate, title: context.t('shell.language'), subtitle: context.lang.language.nativeName, onTap: () => push(context, const LanguageScreen())),
+        RowCard(key: const Key('profile_read_aloud'), icon: Icons.volume_up_outlined, title: context.t('tts.title'), subtitle: context.t('tts.row_sub'), onTap: () => push(context, const ReadAloudSettingsScreen())),
         RowCard(key: const Key('profile_safe_mode'), icon: Icons.storefront_outlined, title: context.t('safe.title'), subtitle: context.t('safe.row_sub'), onTap: () => push(context, const SafeModeSettingsScreen())),
         if (inCase) ...[
           // One step, no confirmation: she may be in a hurry.
