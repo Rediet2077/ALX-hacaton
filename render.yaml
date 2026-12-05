@@ -1,0 +1,17 @@
+# Render blueprint: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: adera-alx-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /info
+    envVars:
+      - key: ADERA_ENV
+        value: dev            # keeps the synthetic demo services and staff
+      - key: ADERA_CORS_ORIGINS
+        value: "*"
+      - key: ADERA_PEPPER
+        generateValue: true
+      # Demo only: the database is a file inside the container and resets when Render restarts it.
