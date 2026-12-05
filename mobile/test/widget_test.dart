@@ -39,13 +39,16 @@ Future<void> toHome(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('first launch asks for a language, then the splash warns the app is not fully private', (tester) async {
+  testWidgets('first launch opens the start page, which offers the language and warns the app is not fully private', (tester) async {
     await launch(tester);
+    expect(find.text('ADERA'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('splash_language')));
+    await tester.pumpAndSettle();
     expect(find.text('Choose your language'), findsOneWidget);
     for (final n in ['English', 'አማርኛ', 'Afaan Oromoo', 'ትግርኛ', 'Soomaali', 'Kiswahili']) {
       expect(find.text(n), findsWidgets, reason: n);
     }
-    await tester.tap(find.byKey(const Key('lang_continue')));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
     expect(find.text('ADERA'), findsOneWidget);
     expect(find.text('This is not fully private. Use a phone you trust.'), findsOneWidget);
@@ -72,6 +75,8 @@ void main() {
 
   testWidgets('choosing a language changes the screen at once, and the choice is saved', (tester) async {
     await launch(tester);
+    await tester.tap(find.byKey(const Key('splash_language')));
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('lang_am')));
       await Future<void>.delayed(const Duration(milliseconds: 300)); // the language file loads in real time

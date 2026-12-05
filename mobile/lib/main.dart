@@ -46,7 +46,7 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
     }
     await widget.controller.init();
     await ReadAloudController.instance.init();
-    if (!widget.controller.chosenBefore) return _Start.language;
+    // Always open on the ADERA start page; the language can be changed there (and in Profile). English until she picks.
     return widget.safeMode.enabled ? _Start.shop : _Start.splash;
   }();
 

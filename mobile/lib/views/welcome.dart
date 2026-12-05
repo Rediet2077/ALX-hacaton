@@ -6,6 +6,7 @@ import 'package:adera_mobile/illustrations.dart';
 import 'package:adera_mobile/theme.dart';
 import 'package:adera_mobile/widgets.dart';
 import 'package:adera_mobile/views/shell.dart';
+import 'package:adera_mobile/views/language_screen.dart';
 
 /// Splash. The privacy line is here on purpose: she sees it before anything else.
 class SplashScreen extends StatelessWidget {
@@ -31,6 +32,13 @@ class SplashScreen extends StatelessWidget {
               FilledButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OnboardingScreen())),
                 child: Text(context.t('welcome.begin')),
+              ),
+              gap(6),
+              TextButton.icon(
+                key: const Key('splash_language'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LanguageScreen())),
+                icon: const Icon(Icons.translate),
+                label: Text(context.lang.language.nativeName),
               ),
             ]),
           ),
