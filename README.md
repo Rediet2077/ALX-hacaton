@@ -100,3 +100,7 @@ real backend: language screens (Amharic, Afaan Oromo), account creation, record,
 filters, integrity check. It also found and fixed three real bugs (upload header, date locale data, language screen swapping under her).
 **Not run:** Android or iOS devices (microphone permission prompts and phone-call interruptions are only simulated in tests), the console in a browser,
 USSD and the staff console in other languages, low-bandwidth conditions, any native-speaker review, accessibility testing with real users.
+
+## Enhancement status
+
+See [docs/Status.md](docs/Status.md) for what has been built, how it was tested, and what is still open.
