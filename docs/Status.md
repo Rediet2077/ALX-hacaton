@@ -12,7 +12,7 @@ The plan behind it is in `docs/Enhancement_Plan.md`. All data used in testing is
 | Mobile app (dev) | `cd mobile` then `flutter run -d chrome --dart-define=ADERA_API=http://localhost:8080` | |
 | Admin console | `cd admin-console` then `npm run dev` | http://localhost:5173 |
 
-Tests: `mvn test` in `backend` (57 pass) and `flutter test` in `mobile` (69 pass).
+Tests: `mvn test` in `backend` (59 pass) and `flutter test` in `mobile` (71 pass).
 
 ## Done
 
@@ -53,9 +53,17 @@ Tests: `mvn test` in `backend` (57 pass) and `flutter test` in `mobile` (69 pass
 - With no connection, Submit asks "Send when connected" or "Not now". Only her yes queues it. It is sent once, and the one-time pass appears in Saved on this phone. Refused requests are marked and not retried.
 - Deleting her case clears all of this from the phone.
 
+### Map of services (OpenStreetMap)
+- Services > Map shows services as pins on a real OpenStreetMap map (no API key). There's a List and Map toggle, and the category filters and search apply to both.
+- Tapping a pin shows the service and a button to open it. Services without a position stay in the list, and the map says how many.
+- The map never asks for or uses her location.
+- The synthetic services get made-up pins marked `location_is_demo`. The app labels them "demo location, not a real place".
+- Admins can give a new service a latitude and longitude (`POST /admin/providers`). Invalid or half-given positions are refused.
+- **Limit:** map pictures need a connection, while the list works offline. The public OpenStreetMap tile server is fine for a prototype; a real deployment needs its own tile provider under OSM's usage policy.
+
 ## How it was tested
-- Backend: 57 automated tests (including Safe Mode and offline sync).
-- Mobile: 69 automated tests (controllers and screens).
+- Backend: 59 automated tests (including Safe Mode and offline sync).
+- Mobile: 71 automated tests (controllers and screens).
 - Against the running backend:
   - Repeated uploads returned the first result marked as a duplicate, with one stored copy.
   - An offline-answered, queued request produced a real one-time pass after reconnecting.
@@ -66,8 +74,7 @@ Tests: `mvn test` in `backend` (57 pass) and `flutter test` in `mobile` (69 pass
   - with a real microphone or real speech voices (the test browser has neither).
 
 ## Not done yet (from the master prompt)
-- Real map (planned: OpenStreetMap via `flutter_map`, no key needed).
-- Verified provider layer with admin verification.
+- Setting a service's position from the admin console screen (the API accepts it; the console form does not ask yet).
 - Photo evidence with camera and gallery.
 - Medical photo sharing and the nurse dashboard.
 - Expanded health questionnaire sections A–J.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:adera_mobile/theme.dart';
 import 'package:adera_mobile/widgets.dart';
 import 'package:adera_mobile/views/request_flow.dart';
+import 'package:adera_mobile/views/services_map.dart';
 
 const _types = ['', 'health', 'counselling', 'legal', 'shelter'];
 
@@ -28,6 +29,7 @@ class _ServicesViewState extends State<ServicesView> {
   List<dynamic>? all;
   bool failed = false;
   late String type = widget.initialType;
+  bool showMap = false;
   String query = '';
 
   @override
@@ -66,12 +68,27 @@ class _ServicesViewState extends State<ServicesView> {
             ),
         ]),
       ),
+      gap(10),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, icon: const Icon(Icons.list), label: Text(context.t('map.list'), key: const Key('services_list'))),
+          ButtonSegment(value: true, icon: const Icon(Icons.map_outlined), label: Text(context.t('map.map'), key: const Key('services_map'))),
+        ],
+        selected: {showMap},
+        onSelectionChanged: (v) => setState(() => showMap = v.first),
+      ),
       Notice(context.t('services.we_do_not_use_your')),
       if (failed) ...[
         Notice(context.t('services.could_not_load_services_check')),
         OutlinedButton(onPressed: load, child: Text(context.t('services.try_again'))),
       ] else if (all == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (all != null && list.isEmpty) Notice('${context.t('services.none_confirmed')}\n${context.t('safety.urgent')}', urgent: true),
+      if (showMap && all != null && list.isNotEmpty)
+        ServicesMap(
+          services: [for (final p in list) Map<String, dynamic>.from(p as Map)],
+          onOpen: (p) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProviderScreen(provider: p))),
+        ),
+      if (!showMap)
       for (final p in list)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
