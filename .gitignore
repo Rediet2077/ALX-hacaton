@@ -1,0 +1,8 @@
+backend/target/
+backend/storage/
+backend/adera_dev*
+backend/*.db
+mobile/build/
+mobile/.dart_tool/
+admin-console/node_modules/
+admin-console/dist/
