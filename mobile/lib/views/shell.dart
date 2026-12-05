@@ -14,6 +14,7 @@ import 'package:adera_mobile/views/tell_story.dart';
 import 'package:adera_mobile/views/welcome.dart';
 import 'package:adera_mobile/views/safe_mode/safe_mode_settings.dart';
 import 'package:adera_mobile/views/outbox_screen.dart';
+import 'package:adera_mobile/views/discreet_recorder.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
 
 /// Bottom navigation: Home, Get help, Services, Requests, Profile.
@@ -149,6 +150,15 @@ class HomeTab extends StatelessWidget {
               iconColor: Palette.amberInk,
               onTap: () => push(context, const OutboxScreen()),
             ),
+          ),
+          RowCard(
+            key: const Key('home_discreet'),
+            icon: Icons.notes,
+            title: context.t('discreet.home_title'),
+            subtitle: context.t('discreet.home_sub'),
+            tint: Palette.lilac,
+            iconColor: Palette.purple,
+            onTap: () => push(context, const DiscreetRecorderScreen()),
           ),
           RowCard(icon: Icons.search, title: context.t('shell.find_support_services'), subtitle: context.t('shell.checked_by_hand'), tint: Palette.mint, iconColor: Palette.teal, onTap: () => goTab(2)),
           RowCard(

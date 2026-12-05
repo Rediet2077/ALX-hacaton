@@ -9,6 +9,7 @@ import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/services/audio_recording_service.dart';
 import 'package:adera_mobile/services/evidence_integrity_service.dart';
 import 'package:adera_mobile/theme.dart';
+import 'package:adera_mobile/views/discreet_recorder.dart';
 import 'package:adera_mobile/views/evidence.dart';
 import 'package:adera_mobile/views/playback.dart';
 import 'package:adera_mobile/views/recording_panel.dart';
@@ -83,6 +84,13 @@ class _EvidenceVaultScreenState extends State<EvidenceVaultScreen> {
               },
               icon: const Icon(Icons.mic),
               label: Text(context.t('vault.record_audio')),
+            ),
+            gap(8),
+            OutlinedButton.icon(
+              key: const Key('vault_discreet'),
+              onPressed: () => push(context, const DiscreetRecorderScreen()),
+              icon: const Icon(Icons.notes),
+              label: Text(context.t('discreet.home_title')),
             ),
             gap(8),
             OutlinedButton.icon(
