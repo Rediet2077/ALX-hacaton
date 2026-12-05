@@ -2,16 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/safe_mode_controller.dart';
 import 'package:adera_mobile/main.dart';
 
-Future<void> launch(WidgetTester tester, {String? savedLanguage}) async {
+Future<void> launch(WidgetTester tester, {String? savedLanguage, Map<String, Object> safe = const {}}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   await prefs.clear();
   if (savedLanguage != null) await prefs.setString('language', savedLanguage);
+  for (final e in safe.entries) {
+    final v = e.value;
+    if (v is bool) await prefs.setBool(e.key, v);
+    if (v is int) await prefs.setInt(e.key, v);
+    if (v is String) await prefs.setString(e.key, v);
+  }
   final controller = LanguageController(prefs: prefs);
   await tester.runAsync(controller.init); // real asset I/O must not run inside fake time
-  await tester.pumpWidget(AderaApp(key: UniqueKey(), controller: controller));
+  final safeMode = SafeModeController(prefs: prefs);
+  await tester.runAsync(safeMode.init); // platform channel calls too
+  await tester.pumpWidget(AderaApp(key: UniqueKey(), controller: controller, safeMode: safeMode));
   await tester.pumpAndSettle();
 }
 
@@ -115,13 +124,84 @@ void main() {
     expect(find.text('You need a private account for this'), findsOneWidget);
   });
 
-  testWidgets('quick exit shows a neutral page with no mention of the app', (tester) async {
+  testWidgets('quick exit shows the shopping screen with no mention of the app or of help', (tester) async {
     await launch(tester, savedLanguage: 'en');
     await tester.tap(find.text('Begin'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quick exit'));
     await tester.pumpAndSettle();
-    expect(find.text('No notes yet'), findsOneWidget);
-    expect(find.textContaining('private'), findsNothing);
+    expect(find.byKey(const Key('shop_screen')), findsOneWidget);
+    expect(find.text('Popular now'), findsOneWidget);
+    for (final w in ['ADERA', 'Adera', 'private', 'help', 'Quick exit', 'violence', 'support']) {
+      expect(find.textContaining(w), findsNothing, reason: w);
+    }
+  });
+
+  testWidgets('the shop works like a shop: categories, search, favourites, out of stock', (tester) async {
+    await launch(tester, savedLanguage: 'en', safe: {'safe.enabled': true});
+    expect(find.byKey(const Key('shop_screen')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('shop_search')), 'kettle');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Electric kettle'), findsOneWidget);
+    expect(find.text('Hand soap'), findsNothing);
+    await tester.tap(find.byKey(const Key('fav_kettle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favourites').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Electric kettle'), findsOneWidget);
+    await tester.tap(find.text('Electric kettle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to basket'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sorry, this item is out of stock.'), findsOneWidget);
+  });
+
+  testWidgets('with Safe Mode on, the app opens on the shop; Sign in without a PIN goes back to the app', (tester) async {
+    await launch(tester, savedLanguage: 'en', safe: {'safe.enabled': true});
+    expect(find.byKey(const Key('shop_screen')), findsOneWidget);
+    expect(find.text('ADERA'), findsNothing);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shop_sign_in')));
+    await tester.pumpAndSettle();
+    expect(find.text('ADERA'), findsOneWidget);
+  });
+
+  testWidgets('a Safe Mode PIN is needed to leave the shop; a wrong PIN keeps the shop', (tester) async {
+    await launch(tester, savedLanguage: 'en', safe: {'safe.enabled': true});
+    await tester.runAsync(() => SafeModeController.instance.setPin('2468'));
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shop_sign_in')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your PIN'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('shop_pin')), '1111');
+    await tester.tap(find.byKey(const Key('shop_pin_ok')));
+    await tester.pumpAndSettle();
+    expect(find.text('That PIN is not right'), findsOneWidget);
+    expect(find.text('ADERA'), findsNothing);
+    await tester.enterText(find.byKey(const Key('shop_pin')), '2468');
+    await tester.tap(find.byKey(const Key('shop_pin_ok')));
+    await tester.pumpAndSettle();
+    expect(find.text('ADERA'), findsOneWidget);
+  });
+
+  testWidgets('Safe Mode settings are under Profile and are kept on the phone', (tester) async {
+    await launch(tester, savedLanguage: 'en');
+    await toHome(tester);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile_safe_mode')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('does not erase'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('safe_enabled')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('safe_lock_15')));
+    await tester.tap(find.byKey(const Key('safe_lock_15')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('safe.enabled'), isTrue);
+    expect(prefs.getInt('safe.auto_lock'), 15);
   });
 }

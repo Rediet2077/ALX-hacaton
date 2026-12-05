@@ -83,4 +83,5 @@ public final class Repos {
         java.util.Optional<AudioEvidence> findByRecordingId(Long recordingId);
     }
     public interface LangPrefs extends JpaRepository<UserLanguagePreference, Long> {}
+    public interface SafeModePrefs extends JpaRepository<SafeModePreference, Long> {}
 }

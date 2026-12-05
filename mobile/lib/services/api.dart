@@ -50,6 +50,11 @@ class Api {
 
   Future<Map<String, dynamic>> info() async => Map<String, dynamic>.from(await _send('GET', '/info'));
 
+  // Safe Mode settings (never the PIN, which stays on the phone)
+  Future<Map<String, dynamic>> getSafeMode() async => Map<String, dynamic>.from(await _send('GET', '/cases/me/safe-mode'));
+  Future<Map<String, dynamic>> saveSafeMode(Map<String, dynamic> s) async =>
+      Map<String, dynamic>.from(await _send('PUT', '/cases/me/safe-mode', s));
+
   Future<String> createCase(String pin) async {
     final r = await _send('POST', '/cases', {'pin': pin});
     _token = r['token'] as String;

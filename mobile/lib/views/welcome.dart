@@ -1,4 +1,5 @@
 import 'package:adera_mobile/controllers/language_controller.dart';
+import 'package:adera_mobile/controllers/safe_mode_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/illustrations.dart';
@@ -165,6 +166,7 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() => busy = false);
     if (ok == true) {
       await context.lang.syncFromServer();
+      await SafeModeController.instance.syncAfterSignIn();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
     }
@@ -214,6 +216,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     final c = await guard(context, () => Api.instance.createCase(pin.text));
     if (mounted) setState(() { busy = false; code = c; });
     if (c != null && mounted) await context.lang.select(context.lang.code); // keep her language on her new case
+    if (c != null) await SafeModeController.instance.pushToServer(); // and her Safe Mode choices
   }
 
   @override

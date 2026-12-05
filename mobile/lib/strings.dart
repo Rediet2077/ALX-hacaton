@@ -8,7 +8,7 @@ class S {
       'We ask only short questions: no name, no details of what happened.';
   static const urgent = 'If you are hurt or in danger now, go to the nearest health centre or call 907 (ambulance) or 991 (police).';
   static const legalNote = 'A service may have a legal duty to report. Ask them before you share.';
-  static const neutralTitle = 'Notes';
+  static const neutralTitle = 'Shop';
   static const partNames = {
     'health': 'Health',
     'legal': 'Legal advice',

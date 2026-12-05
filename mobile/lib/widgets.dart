@@ -2,30 +2,17 @@ import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/services/api.dart';
 import 'package:adera_mobile/views/welcome.dart';
-import 'package:adera_mobile/strings.dart';
+import 'package:adera_mobile/views/safe_mode/shop_screen.dart';
 import 'package:adera_mobile/theme.dart';
 
-/// Quick exit: forget the session and show an ordinary-looking notes page.
+/// Quick exit: forget the session, close every screen (so no case content stays in memory behind it),
+/// hide any open message, and show the neutral shopping screen. Coming back needs sign-in again, and the
+/// Safe Mode PIN first if she set one. It does not erase phone history or anything outside this app.
 void quickExit(BuildContext context) {
   Api.instance.signOut();
-  Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const NeutralScreen()), (_) => false);
-}
-
-class NeutralScreen extends StatelessWidget {
-  const NeutralScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text(S.neutralTitle)),
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('No notes yet'),
-            TextButton(
-              onPressed: () => Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const SplashScreen()), (_) => false),
-              child: const Text('Open'),
-            ),
-          ]),
-        ),
-      );
+  ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+  Navigator.of(context, rootNavigator: true)
+      .pushAndRemoveUntil(PageRouteBuilder(pageBuilder: (_, __, ___) => const ShopScreen(), transitionDuration: Duration.zero), (_) => false);
 }
 
 /// The dark pill from the design. On every screen, top right.

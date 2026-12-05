@@ -39,18 +39,18 @@ public class AderaService {
     final Repos.Grants grants; final Repos.Passes passes; final Repos.Referrals referrals; final Repos.Sessions sessions;
     final Repos.Logs logs; final Repos.Evidence evidence; final Repos.Contacts contacts; final Repos.Alerts alerts;
     final Repos.Outboxes outbox; final Repos.Concerns concerns;
-    final AudioRecordingService audioSvc; final LocalizationService langSvc;
+    final AudioRecordingService audioSvc; final LocalizationService langSvc; final SafeModeService safeSvc;
     final Crypto crypto; final Audit audit; final Lockout lockout; final AderaProps props; final Time time;
 
     public AderaService(Repos.Cases cases, Repos.Parts parts, Repos.Providers providers, Repos.Staff staff,
                         Repos.Grants grants, Repos.Passes passes, Repos.Referrals referrals, Repos.Sessions sessions,
                         Repos.Logs logs, Repos.Evidence evidence, Repos.Contacts contacts, Repos.Alerts alerts,
-                        Repos.Outboxes outbox, Repos.Concerns concerns, AudioRecordingService audioSvc, LocalizationService langSvc, Crypto crypto, Audit audit, Lockout lockout,
+                        Repos.Outboxes outbox, Repos.Concerns concerns, AudioRecordingService audioSvc, LocalizationService langSvc, SafeModeService safeSvc, Crypto crypto, Audit audit, Lockout lockout,
                         AderaProps props, Time time) {
         this.cases = cases; this.parts = parts; this.providers = providers; this.staff = staff; this.grants = grants;
         this.passes = passes; this.referrals = referrals; this.sessions = sessions; this.logs = logs;
         this.evidence = evidence; this.contacts = contacts; this.alerts = alerts; this.outbox = outbox;
-        this.concerns = concerns; this.audioSvc = audioSvc; this.langSvc = langSvc; this.crypto = crypto; this.audit = audit; this.lockout = lockout;
+        this.concerns = concerns; this.audioSvc = audioSvc; this.langSvc = langSvc; this.safeSvc = safeSvc; this.crypto = crypto; this.audit = audit; this.lockout = lockout;
         this.props = props; this.time = time;
     }
 
@@ -129,6 +129,7 @@ public class AderaService {
         evidence.deleteAll(evidence.findByCaseId(c.id));
         audioSvc.deleteAllForCase(c.id);
         langSvc.deleteFor(c.id);
+        safeSvc.deleteFor(c.id);
         contacts.deleteById(c.id);
         c.deletedAt = time.now();
         c.codeHash = crypto.keyedHash("deleted", crypto.newToken());   // the code can never open it again
