@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "installCommand": "echo no install needed",
+  "buildCommand": "echo prebuilt web app in deploy/web",
+  "outputDirectory": "deploy/web",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://adera-alx-backend.onrender.com/:path*" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}
