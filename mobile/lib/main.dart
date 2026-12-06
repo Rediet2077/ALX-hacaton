@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:adera_mobile/controllers/language_controller.dart';
 import 'package:adera_mobile/controllers/offline_sync_controller.dart';
@@ -96,7 +97,7 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
             theme: buildTheme(),
             // Material's own built-in labels (tooltips, dialogs) stay in English; every word we write comes from our own files.
             // Every supported language reads left to right (Amharic and Tigrinya in Ethiopic script, the rest in Latin).
-            builder: (context, child) => Directionality(textDirection: TextDirection.ltr, child: child!),
+            builder: (context, child) => PhoneFrame(child: Directionality(textDirection: TextDirection.ltr, child: child!)),
             home: FutureBuilder<_Start>(
               future: start,
               builder: (context, snap) {
@@ -112,4 +113,33 @@ class _AderaAppState extends State<AderaApp> with WidgetsBindingObserver {
           ),
         ),
       );
+}
+
+/// On a wide screen (a laptop opening the web link) the app is shown inside a phone-sized frame,
+/// so it always looks and behaves like the mobile app. On a phone it fills the screen as usual.
+class PhoneFrame extends StatelessWidget {
+  const PhoneFrame({super.key, required this.child});
+  final Widget child;
+  static const width = 400.0, maxHeight = 860.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (!kIsWeb || mq.size.width < 600) return child; // only the web build on a wide screen
+    final h = (mq.size.height - 32).clamp(560.0, maxHeight);
+    return ColoredBox(
+      color: const Color(0xFF2B2B2E),
+      child: Center(
+        child: Container(
+          width: width,
+          height: h,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(32), border: Border.all(color: const Color(0xFF111114), width: 10)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: MediaQuery(data: mq.copyWith(size: Size(width - 20, h - 20), padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero), child: child),
+          ),
+        ),
+      ),
+    );
+  }
 }
